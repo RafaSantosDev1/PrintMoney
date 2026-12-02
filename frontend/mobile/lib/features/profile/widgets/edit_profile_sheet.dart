@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/data/models/user_profile.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 
-/// Modal sheet to edit basic profile details.
+/// Modal bottom sheet with validation to edit profile details.
 class EditProfileSheet extends StatefulWidget {
   const EditProfileSheet({
     super.key,
@@ -11,7 +12,7 @@ class EditProfileSheet extends StatefulWidget {
   });
 
   final UserProfile profile;
-  final void Function({
+  final Future<void> Function({
     required String name,
     required String subtitle,
     required int monthlyReferenceDay,
@@ -23,9 +24,11 @@ class EditProfileSheet extends StatefulWidget {
 }
 
 class _EditProfileSheetState extends State<EditProfileSheet> {
+  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _subtitleController;
   late int _referenceDay;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -42,73 +45,97 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     super.dispose();
   }
 
-  void _handleSave() {
-    widget.onSave(
+  Future<void> _handleSave() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() => _submitting = true);
+    await widget.onSave(
       name: _nameController.text,
       subtitle: _subtitleController.text,
       monthlyReferenceDay: _referenceDay,
     );
-    Navigator.of(context).pop();
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomInset),
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Editar perfil',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.editProfile,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Nome'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _subtitleController,
-              decoration: const InputDecoration(
-                labelText: 'Descrição (ex.: Organização familiar)',
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _nameController,
+                decoration: InputDecoration(labelText: l10n.nameLabel),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? l10n.requiredField
+                    : null,
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Dia de início do mês: dia $_referenceDay',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _subtitleController,
+                decoration: InputDecoration(labelText: l10n.descriptionLabel),
               ),
-            ),
-            Slider(
-              value: _referenceDay.toDouble(),
-              min: 1,
-              max: 28,
-              divisions: 27,
-              activeColor: AppColors.primary,
-              label: 'Dia $_referenceDay',
-              onChanged: (value) {
-                setState(() => _referenceDay = value.round());
-              },
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _handleSave,
-                child: const Text('Guardar perfil'),
+              const SizedBox(height: 16),
+              Text(
+                l10n.monthlyCycleDay(_referenceDay),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+              Slider(
+                value: _referenceDay.toDouble(),
+                min: 1,
+                max: 28,
+                divisions: 27,
+                activeColor: tokens.accent,
+                label: '$_referenceDay',
+                onChanged: (value) {
+                  setState(() => _referenceDay = value.round());
+                },
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _submitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: Text(l10n.cancel),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _submitting ? null : _handleSave,
+                      child: Text(l10n.save),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

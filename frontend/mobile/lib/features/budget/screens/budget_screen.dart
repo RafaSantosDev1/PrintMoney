@@ -1,71 +1,326 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/data/models/budget_category.dart';
+import 'package:print_money/data/models/expense.dart';
 import 'package:print_money/features/budget/controllers/budget_controller.dart';
 import 'package:print_money/features/budget/widgets/budget_alert_banner.dart';
 import 'package:print_money/features/budget/widgets/budget_summary_card.dart';
 import 'package:print_money/features/budget/widgets/category_budget_card.dart';
 import 'package:print_money/features/budget/widgets/edit_category_sheet.dart';
+import 'package:print_money/features/budget/widgets/expense_form_sheet.dart';
+import 'package:print_money/features/budget/widgets/expense_list_section.dart';
 import 'package:print_money/features/profile/controllers/profile_controller.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
+import 'package:print_money/shared/widgets/app_card.dart';
 import 'package:print_money/shared/widgets/section_header.dart';
 import 'package:print_money/shared/widgets/status_badge.dart';
 
-/// Main Budget screen displaying monthly overview, informative alerts,
-/// and all editable spending/savings categories.
+/// Main Budget screen displaying overall budget summary, informative limit alerts,
+/// editable categories, and manual expense management.
 class BudgetScreen extends StatelessWidget {
   const BudgetScreen({
     super.key,
     required this.budgetController,
     required this.profileController,
+    this.onBudgetChanged,
   });
 
   final BudgetController budgetController;
   final ProfileController profileController;
+  final VoidCallback? onBudgetChanged;
 
-  void _openEditCategorySheet(
-    BuildContext context,
-    BudgetCategory category,
-    String currencySymbol,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => EditCategorySheet(
-        category: category,
-        currencySymbol: currencySymbol,
-        onSave: ({
-          required budgetLimit,
-          required spentAmount,
-          required warningThresholdPercent,
-          required notificationsEnabled,
-        }) {
-          budgetController.updateCategory(
-            categoryId: category.id,
-            budgetLimit: budgetLimit,
-            spentAmount: spentAmount,
-            warningThresholdPercent: warningThresholdPercent,
-            notificationsEnabled: notificationsEnabled,
-          );
-        },
+  void _showFeedback(BuildContext context, bool success, String successMsg) {
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? successMsg
+              : (budgetController.errorMessage ?? l10n.backendOfflineBanner),
+        ),
       ),
     );
   }
 
+  Future<void> _openGeneralBudgetDialog(
+    BuildContext context,
+    String currencySymbol,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final formKey = GlobalKey<FormState>();
+    final currentLimit = budgetController.generalBudget.totalLimit;
+    final limitController = TextEditingController(
+      text: currentLimit > 0 ? currentLimit.toStringAsFixed(2) : '',
+    );
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.editGeneralBudget),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: limitController,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: '${l10n.generalBudget} ($currencySymbol)',
+              hintText: '0.00',
+            ),
+            validator: (value) {
+              final raw = (value ?? '').trim();
+              if (raw.isEmpty) {
+                return null;
+              }
+              final parsed = double.tryParse(raw.replaceAll(',', '.'));
+              if (parsed == null || parsed < 0) {
+                return l10n.invalidAmount;
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+
+    if (submitted == true && context.mounted) {
+      final raw = limitController.text.trim();
+      final parsed = raw.isEmpty
+          ? 0.0
+          : (double.tryParse(raw.replaceAll(',', '.')) ?? 0.0);
+      final ok = await budgetController.saveGeneralBudget(totalLimit: parsed);
+      if (ok) {
+        onBudgetChanged?.call();
+      }
+      if (context.mounted) {
+        _showFeedback(context, ok, l10n.savedSuccessfully);
+      }
+    }
+
+    limitController.dispose();
+  }
+
+  void _openCategorySheet(
+    BuildContext context, {
+    BudgetCategory? existing,
+    required String currencySymbol,
+    required int defaultWarningThreshold,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => EditCategorySheet(
+        category: existing,
+        currencySymbol: currencySymbol,
+        defaultWarningThreshold: defaultWarningThreshold,
+        onSave:
+            ({
+              required name,
+              required description,
+              required iconKey,
+              required colorHex,
+              required budgetLimit,
+              required warningThresholdPercent,
+              required notificationsEnabled,
+            }) async {
+              final ok = existing == null
+                  ? await budgetController.createCategory(
+                      name: name,
+                      description: description,
+                      iconKey: iconKey,
+                      colorHex: colorHex,
+                      budgetLimit: budgetLimit,
+                      warningThresholdPercent: warningThresholdPercent,
+                      notificationsEnabled: notificationsEnabled,
+                    )
+                  : await budgetController.updateCategory(
+                      categoryId: existing.id,
+                      name: name,
+                      description: description,
+                      iconKey: iconKey,
+                      colorHex: colorHex,
+                      budgetLimit: budgetLimit,
+                      warningThresholdPercent: warningThresholdPercent,
+                      notificationsEnabled: notificationsEnabled,
+                    );
+              if (ok) {
+                onBudgetChanged?.call();
+              }
+              if (context.mounted) {
+                _showFeedback(
+                  context,
+                  ok,
+                  existing == null
+                      ? l10n.addedSuccessfully
+                      : l10n.savedSuccessfully,
+                );
+              }
+            },
+        onDelete: existing == null
+            ? null
+            : () async {
+                final ok = await budgetController.deleteCategory(existing.id);
+                if (ok) {
+                  onBudgetChanged?.call();
+                }
+                if (context.mounted) {
+                  _showFeedback(context, ok, l10n.deletedSuccessfully);
+                }
+              },
+      ),
+    );
+  }
+
+  void _openExpenseSheet(
+    BuildContext context, {
+    Expense? existing,
+    required String currencySymbol,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => ExpenseFormSheet(
+        existing: existing,
+        categories: budgetController.categories,
+        members: profileController.profile.members,
+        currencySymbol: currencySymbol,
+        onSave:
+            ({
+              required description,
+              required amount,
+              required categoryId,
+              required date,
+              personId,
+              personName,
+              notes,
+            }) async {
+              final ok = existing == null
+                  ? await budgetController.addExpense(
+                      description: description,
+                      amount: amount,
+                      categoryId: categoryId,
+                      date: date,
+                      personId: personId,
+                      personName: personName,
+                      notes: notes,
+                    )
+                  : await budgetController.updateExpense(
+                      id: existing.id,
+                      description: description,
+                      amount: amount,
+                      categoryId: categoryId,
+                      date: date,
+                      personId: personId,
+                      personName: personName,
+                      notes: notes,
+                    );
+              if (ok) {
+                onBudgetChanged?.call();
+              }
+              if (context.mounted) {
+                _showFeedback(
+                  context,
+                  ok,
+                  existing == null
+                      ? l10n.addedSuccessfully
+                      : l10n.savedSuccessfully,
+                );
+              }
+            },
+        onDelete: existing == null
+            ? null
+            : () async {
+                final ok = await budgetController.deleteExpense(existing.id);
+                if (ok) {
+                  onBudgetChanged?.call();
+                }
+                if (context.mounted) {
+                  _showFeedback(context, ok, l10n.deletedSuccessfully);
+                }
+              },
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteExpense(
+    BuildContext context,
+    Expense expense,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.confirmDeleteExpenseTitle),
+        content: Text(l10n.confirmDeleteExpenseBody(expense.description)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      final ok = await budgetController.deleteExpense(expense.id);
+      if (ok) {
+        onBudgetChanged?.call();
+      }
+      if (context.mounted) {
+        _showFeedback(context, ok, l10n.deletedSuccessfully);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
+
     return ListenableBuilder(
       listenable: Listenable.merge([budgetController, profileController]),
       builder: (context, _) {
         final profile = profileController.profile;
         final prefs = profile.preferences;
+        final notif = prefs.notifications;
         final categories = budgetController.categories;
-        final peopleLabel = profile.householdCount == 1
-            ? '1 pessoa'
-            : '${profile.householdCount} pessoas';
+        final expenses = budgetController.expenses;
+
+        final exceeded = budgetController.exceededAlertCategories(notif);
+        final reached = budgetController.reachedAlertCategories(notif);
+        final approaching = budgetController.approachingAlertCategories(notif);
+        final hasAlerts =
+            exceeded.isNotEmpty || reached.isNotEmpty || approaching.isNotEmpty;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -79,53 +334,131 @@ class BudgetScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                   children: [
                     SectionHeader(
-                      title: 'Gestão financeira',
-                      subtitle: 'Organiza o teu orçamento por categoria',
-                      trailing: StatusBadge(
-                        label: peopleLabel,
-                        icon: Icons.group_outlined,
-                        foregroundColor: AppColors.primary,
-                        backgroundColor: AppColors.surface,
+                      title: l10n.budgetHeaderTitle,
+                      subtitle: l10n.budgetHeaderSubtitle,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusBadge(
+                            label: l10n.peopleCount(profile.householdCount),
+                            icon: Icons.group_outlined,
+                            foregroundColor: tokens.accent,
+                            backgroundColor: tokens.surface,
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: l10n.refresh,
+                            onPressed: budgetController.isLoading
+                                ? null
+                                : budgetController.refreshAll,
+                            icon: Icon(
+                              Icons.refresh,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    if (budgetController.isLoading ||
+                        budgetController.isSaving) ...[
+                      const SizedBox(height: 12),
+                      const LinearProgressIndicator(),
+                    ],
+                    if (budgetController.errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      AppCard(
+                        padding: const EdgeInsets.all(12),
+                        backgroundColor: AppColors.warning.withValues(
+                          alpha: 0.12,
+                        ),
+                        borderColor: AppColors.warning.withValues(alpha: 0.4),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.cloud_off_outlined,
+                              color: AppColors.warning,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.backendOfflineBanner,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: budgetController.refreshAll,
+                              child: Text(l10n.retry),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     BudgetSummaryCard(
-                      totalBudget: budgetController.totalBudget,
+                      totalBudget: budgetController.effectiveTotalBudget,
                       totalSpent: budgetController.totalSpent,
                       totalRemaining: budgetController.totalRemaining,
                       overallRatio: budgetController.overallRatio,
                       currencySymbol: prefs.currencySymbol,
                       showPercentages: prefs.showPercentages,
+                      onEditGeneralBudget: () => _openGeneralBudgetDialog(
+                        context,
+                        prefs.currencySymbol,
+                      ),
                     ),
-                    if (prefs.globalLimitAlerts &&
-                        (budgetController.exceededAlertCategories.isNotEmpty ||
-                            budgetController
-                                .warningAlertCategories
-                                .isNotEmpty)) ...[
+                    if (hasAlerts) ...[
                       const SizedBox(height: 14),
                       BudgetAlertBanner(
-                        exceededCategories:
-                            budgetController.exceededAlertCategories,
-                        warningCategories:
-                            budgetController.warningAlertCategories,
+                        exceededCategories: exceeded,
+                        reachedCategories: reached,
+                        approachingCategories: approaching,
                       ),
                     ],
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: categories.isEmpty
+                              ? null
+                              : () => _openExpenseSheet(
+                                  context,
+                                  currencySymbol: prefs.currencySymbol,
+                                ),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(l10n.addExpense),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _openCategorySheet(
+                            context,
+                            currencySymbol: prefs.currencySymbol,
+                            defaultWarningThreshold:
+                                notif.defaultWarningThreshold,
+                          ),
+                          icon: const Icon(Icons.create_new_folder_outlined,
+                              size: 18),
+                          label: Text(l10n.addCategory),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 22),
                     Row(
                       children: [
                         Text(
-                          'Categorias (${categories.length})',
+                          '${l10n.categoriesTitle} (${categories.length})',
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(
-                                color: AppColors.primary,
+                                color: tokens.textPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
                         const Spacer(),
                         Text(
-                          'Toca para editar',
+                          l10n.edit,
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.textSecondary),
+                              ?.copyWith(color: tokens.textSecondary),
                         ),
                       ],
                     ),
@@ -138,14 +471,21 @@ class BudgetScreen extends StatelessWidget {
                           currencySymbol: prefs.currencySymbol,
                           showPercentages: prefs.showPercentages,
                           compact: prefs.compactCategoryCards,
-                          globalAlertsEnabled: prefs.globalLimitAlerts,
-                          onTap: () => _openEditCategorySheet(
+                          notifications: notif,
+                          onTap: () => _openCategorySheet(
                             context,
-                            category,
-                            prefs.currencySymbol,
+                            existing: category,
+                            currencySymbol: prefs.currencySymbol,
+                            defaultWarningThreshold:
+                                notif.defaultWarningThreshold,
                           ),
-                          onToggleNotifications: () => budgetController
-                              .toggleCategoryNotifications(category.id),
+                          onToggleNotifications: () async {
+                            final ok = await budgetController
+                                .toggleCategoryNotifications(category.id);
+                            if (ok) {
+                              onBudgetChanged?.call();
+                            }
+                          },
                         ),
                       )
                     else
@@ -157,22 +497,49 @@ class BudgetScreen extends StatelessWidget {
                               currencySymbol: prefs.currencySymbol,
                               showPercentages: prefs.showPercentages,
                               compact: prefs.compactCategoryCards,
-                              globalAlertsEnabled: prefs.globalLimitAlerts,
-                              onTap: () => _openEditCategorySheet(
+                              notifications: notif,
+                              onTap: () => _openCategorySheet(
                                 context,
-                                categories[i],
-                                prefs.currencySymbol,
+                                existing: categories[i],
+                                currencySymbol: prefs.currencySymbol,
+                                defaultWarningThreshold:
+                                    notif.defaultWarningThreshold,
                               ),
-                              onToggleNotifications: () => budgetController
-                                  .toggleCategoryNotifications(
-                                    categories[i].id,
-                                  ),
+                              onToggleNotifications: () async {
+                                final ok = await budgetController
+                                    .toggleCategoryNotifications(
+                                      categories[i].id,
+                                    );
+                                if (ok) {
+                                  onBudgetChanged?.call();
+                                }
+                              },
                             ),
                             if (i < categories.length - 1)
                               const SizedBox(height: 12),
                           ],
                         ],
                       ),
+                    const SizedBox(height: 26),
+                    Text(
+                      '${l10n.recentExpensesTitle} (${expenses.length})',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ExpenseListSection(
+                      expenses: expenses,
+                      currencySymbol: prefs.currencySymbol,
+                      onEditExpense: (expense) => _openExpenseSheet(
+                        context,
+                        existing: expense,
+                        currencySymbol: prefs.currencySymbol,
+                      ),
+                      onDeleteExpense: (expense) =>
+                          _confirmDeleteExpense(context, expense),
+                    ),
                   ],
                 ),
               ),

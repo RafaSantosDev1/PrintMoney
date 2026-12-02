@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/features/navigation/controllers/navigation_controller.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 
-/// Material Design 3 Bottom Navigation Bar styled with a subtle top divider.
+/// Material Design 3 Bottom Navigation Bar adapting cleanly to light/dark themes
+/// and Portuguese/English localization.
 class BottomNavBar extends StatelessWidget {
   const BottomNavBar({
     super.key,
@@ -15,13 +17,25 @@ class BottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
+  String _localizedLabel(AppLocalizations l10n, NavSection section) {
+    return switch (section.id) {
+      'profile' => l10n.navProfile,
+      'budget' => l10n.navBudget,
+      'statistics' => l10n.navStatistics,
+      _ => section.label,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
+      decoration: BoxDecoration(
+        color: tokens.isDark ? tokens.surface : tokens.background,
         border: Border(
-          top: BorderSide(color: AppColors.border),
+          top: BorderSide(color: tokens.border),
         ),
       ),
       child: NavigationBar(
@@ -32,7 +46,7 @@ class BottomNavBar extends StatelessWidget {
             NavigationDestination(
               icon: Icon(section.icon),
               selectedIcon: Icon(section.selectedIcon),
-              label: section.label,
+              label: _localizedLabel(l10n, section),
             ),
         ],
       ),

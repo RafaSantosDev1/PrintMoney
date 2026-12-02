@@ -1,17 +1,19 @@
+import { PrismaClient } from '@prisma/client';
+
 export interface DatabaseHealthResult {
   status: 'up' | 'down';
-  engine: 'in-memory' | 'postgresql';
+  engine: 'in-memory' | 'sqlite' | 'postgresql';
   latencyMs: number;
 }
 
 /**
  * Database abstraction decoupled from business services.
- *
- * When PostgreSQL is enabled, implement this interface using `pg.Pool`
- * and swap the factory output without changing controllers or services.
+ * Currently backed by Prisma + SQLite; changing Prisma's datasource
+ * provider to "postgresql" migrates the persistence layer seamlessly.
  */
 export interface DatabaseClient {
-  readonly engine: 'in-memory' | 'postgresql';
+  readonly engine: 'in-memory' | 'sqlite' | 'postgresql';
+  readonly prisma?: PrismaClient;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   healthCheck(): Promise<DatabaseHealthResult>;
@@ -39,14 +41,47 @@ export class InMemoryDatabaseClient implements DatabaseClient {
   }
 }
 
-export function createDatabaseClient(databaseUrl?: string): DatabaseClient {
-  if (databaseUrl && databaseUrl.trim().length > 0) {
-    // PostgreSQL adapter hook: install `pg` and return PostgresDatabaseClient here.
-    throw new Error(
-      'PostgreSQL DATABASE_URL detected, but PostgresDatabaseClient is not wired yet. ' +
-        'Install `pg` and bind it in src/config/database.ts.',
-    );
+export class PrismaDatabaseClient implements DatabaseClient {
+  public readonly engine: 'sqlite' | 'postgresql';
+  public readonly prisma: PrismaClient;
+
+  constructor(databaseUrl?: string) {
+    const resolvedUrl = databaseUrl ?? process.env.DATABASE_URL ?? 'file:./dev.db';
+    this.engine = resolvedUrl.startsWith('postgres') ? 'postgresql' : 'sqlite';
+    this.prisma = new PrismaClient({
+      datasources: {
+        db: { url: resolvedUrl },
+      },
+    });
   }
 
-  return new InMemoryDatabaseClient();
+  public async connect(): Promise<void> {
+    await this.prisma.$connect();
+  }
+
+  public async disconnect(): Promise<void> {
+    await this.prisma.$disconnect();
+  }
+
+  public async healthCheck(): Promise<DatabaseHealthResult> {
+    const start = Date.now();
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return {
+        status: 'up',
+        engine: this.engine,
+        latencyMs: Date.now() - start,
+      };
+    } catch {
+      return {
+        status: 'down',
+        engine: this.engine,
+        latencyMs: Date.now() - start,
+      };
+    }
+  }
+}
+
+export function createDatabaseClient(databaseUrl?: string): DatabaseClient {
+  return new PrismaDatabaseClient(databaseUrl);
 }

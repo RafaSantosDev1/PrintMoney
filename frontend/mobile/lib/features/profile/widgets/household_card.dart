@@ -1,27 +1,29 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/data/models/user_profile.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 import 'package:print_money/shared/widgets/app_card.dart';
 import 'package:print_money/shared/widgets/status_badge.dart';
 
-/// Card for configuring how many people share the household budget context.
+/// Card for adding, editing, and removing people included in budget context.
 class HouseholdCard extends StatelessWidget {
   const HouseholdCard({
     super.key,
     required this.members,
     required this.onAddMember,
+    required this.onEditMember,
     required this.onRemoveMember,
   });
 
   final List<HouseholdMember> members;
   final VoidCallback onAddMember;
-  final ValueChanged<String> onRemoveMember;
+  final ValueChanged<HouseholdMember> onEditMember;
+  final ValueChanged<HouseholdMember> onRemoveMember;
 
   @override
   Widget build(BuildContext context) {
-    final countLabel = members.length == 1
-        ? '1 pessoa'
-        : '${members.length} pessoas';
+    final tokens = AppThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return AppCard(
       child: Column(
@@ -32,12 +34,12 @@ class HouseholdCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.08),
+                  color: tokens.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.groups_outlined,
-                  color: AppColors.primary,
+                  color: tokens.accent,
                   size: 22,
                 ),
               ),
@@ -47,49 +49,49 @@ class HouseholdCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pessoas na gestão',
+                      l10n.householdTitle,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.primary,
+                        color: tokens.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      'Contexto individual ou familiar',
+                      l10n.householdSubtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: tokens.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               StatusBadge(
-                label: countLabel,
-                foregroundColor: AppColors.primary,
-                backgroundColor: AppColors.background,
+                label: l10n.peopleCount(members.length),
+                foregroundColor: tokens.textPrimary,
+                backgroundColor: tokens.surfaceAlt,
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            'Este número serve apenas para contextualizar o orçamento e as estatísticas futuras, sem qualquer monitorização individual.',
+            l10n.householdInfoNote,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: tokens.textSecondary,
             ),
           ),
           const SizedBox(height: 14),
           for (var i = 0; i < members.length; i++) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.background,
+                color: tokens.surfaceAlt,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.person_outline,
                     size: 18,
-                    color: AppColors.primary,
+                    color: tokens.accent,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -100,7 +102,7 @@ class HouseholdCard extends StatelessWidget {
                           members[i].name,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: AppColors.primary,
+                                color: tokens.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
@@ -108,21 +110,30 @@ class HouseholdCard extends StatelessWidget {
                           members[i].role,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: AppColors.textSecondary,
+                                color: tokens.textSecondary,
                                 fontSize: 12,
                               ),
                         ),
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: l10n.editPerson,
+                    onPressed: () => onEditMember(members[i]),
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
                   if (members.length > 1)
                     IconButton(
-                      tooltip: 'Remover ${members[i].name}',
-                      onPressed: () => onRemoveMember(members[i].id),
+                      tooltip: l10n.delete,
+                      onPressed: () => onRemoveMember(members[i]),
                       icon: const Icon(
-                        Icons.close,
+                        Icons.delete_outline,
                         size: 18,
-                        color: AppColors.textSecondary,
+                        color: AppColors.danger,
                       ),
                     ),
                 ],
@@ -136,7 +147,7 @@ class HouseholdCard extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onAddMember,
               icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-              label: const Text('Adicionar pessoa'),
+              label: Text(l10n.addPerson),
             ),
           ),
         ],

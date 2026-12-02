@@ -38,7 +38,7 @@ class AppConfig {
   }
 
   /// Default local address for development only (never allowed in production).
-  static const String _defaultDevApiBaseUrl = 'http://localhost:3000/api/v1';
+  static const String _defaultDevApiBaseUrl = 'http://localhost:3000/api';
 
   final String apiBaseUrl;
   final String environment;

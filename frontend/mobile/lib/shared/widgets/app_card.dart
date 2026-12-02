@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 
-/// Clean rounded white card matching the PrintMoney minimalist visual style.
+/// Clean rounded card adapting cleanly to both light and dark themes.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -20,19 +20,23 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
     final radius = BorderRadius.circular(18);
-    final card = Container(
+
+    return Container(
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.surface,
+        color: backgroundColor ?? tokens.surface,
         borderRadius: radius,
-        border: Border.all(color: borderColor ?? AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A142B4A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: borderColor ?? tokens.border),
+        boxShadow: tokens.isDark
+            ? const []
+            : const [
+                BoxShadow(
+                  color: Color(0x0A142B4A),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -44,7 +48,5 @@ class AppCard extends StatelessWidget {
         ),
       ),
     );
-
-    return card;
   }
 }

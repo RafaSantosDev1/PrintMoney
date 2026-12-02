@@ -3,7 +3,7 @@ import 'package:print_money/shared/themes/app_theme.dart';
 import 'package:print_money/shared/widgets/app_card.dart';
 import 'package:print_money/shared/widgets/status_badge.dart';
 
-/// Purely visual placeholder card prepared for future financial statistics modules.
+/// Reusable visual card prepared for progressive financial statistics modules.
 class StatsPlaceholderCard extends StatelessWidget {
   const StatsPlaceholderCard({
     super.key,
@@ -24,6 +24,7 @@ class StatsPlaceholderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +37,7 @@ class StatsPlaceholderCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
+                    color: tokens.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -45,7 +46,7 @@ class StatsPlaceholderCard extends StatelessWidget {
                 StatusBadge(
                   label: badgeLabel!,
                   foregroundColor: AppColors.info,
-                  backgroundColor: AppColors.infoSurface,
+                  backgroundColor: tokens.infoSurface,
                 ),
             ],
           ),
@@ -53,7 +54,7 @@ class StatsPlaceholderCard extends StatelessWidget {
           Text(
             description,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: tokens.textSecondary,
             ),
           ),
           if (preview != null) ...[

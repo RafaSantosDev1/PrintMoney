@@ -2,13 +2,16 @@
   "name": "print-money-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "REST API backend for PrintMoney (Node.js + TypeScript + Express)",
+  "description": "REST API backend for PrintMoney (Node.js + TypeScript + Express + Prisma + SQLite)",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:studio": "prisma studio",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:api": "vitest run tests/api",
@@ -16,6 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@prisma/client": "^6.5.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
@@ -27,6 +31,7 @@
     "@types/express": "^5.0.1",
     "@types/node": "^22.13.10",
     "@types/supertest": "^6.0.2",
+    "prisma": "^6.5.0",
     "supertest": "^7.0.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",

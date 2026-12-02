@@ -1,51 +1,57 @@
 # PrintMoney
 
-A project to help people manage their money and understand where they spend, as well as where they earn money or assets of value.
+Aplicação Full Stack de gestão financeira pessoal de caráter informativo e organizacional, desenvolvida com **Flutter** (Frontend) e **Node.js + TypeScript + Express + Prisma + SQLite** (Backend, preparada para migrar futuramente para PostgreSQL).
 
 ## Estrutura do Projeto
 
 ```text
 PrintMoney/
 ├── frontend/
-│   └── mobile/        
-├── backend/           
+│   └── mobile/              # Aplicação Flutter (Material Design 3, i18n PT/EN, Claro/Escuro/Sistema)
+├── backend/                 # API REST em Node.js + TypeScript + Express + Prisma (SQLite)
+│   ├── prisma/schema.prisma # Modelos: User, Profile, Person, Budget, Category, Expense, Preferences
+│   ├── src/
+│   └── tests/
 └── docs/
-    ├── architecture/  
-    └── api/           
+    ├── architecture/
+    └── api/
 ```
 
-## Executar o Backend
+## 1. Iniciar o Backend (Node.js + Prisma + SQLite)
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # apenas na primeira vez (se .env ainda não existir)
 npm install
+npm run prisma:generate
+npm run prisma:push
 npm run dev
 ```
 
-A API fica disponível em `http://localhost:3000/api/v1/health`.
+A API fica disponível em `http://localhost:3000/api` (teste rápido: `GET http://localhost:3000/api/health`).
 
-### Testes do Backend
+### Testes e verificação do Backend
 
 ```powershell
 cd backend
+npm run typecheck
+npm run build
 npm test
-npm run test:unit
-npm run test:api
-npm run test:integration
 ```
 
-## Executar o Frontend (Flutter)
+## 2. Executar o Frontend (Flutter)
+
+> **Nota no Windows:** Como a app usa o plugin `shared_preferences` para persistir tema e idioma localmente, ativa o **Modo de Programador do Windows** (`start ms-settings:developers`) caso o Flutter peça suporte para symlinks.
 
 ```powershell
 cd frontend/mobile
 flutter pub get
 
-# Web (Chrome)
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000/api/v1
+# Correr no Chrome (Web) ligado ao backend local
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:3000/api
 
-# Emulador Android (10.0.2.2 aponta para o localhost da máquina anfitriã)
-flutter run -d android --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
+# Correr em emulador Android (10.0.2.2 aponta para o localhost do PC)
+flutter run -d android --dart-define=API_BASE_URL=http://10.0.2.2:3000/api
 ```
 
 ### Testes do Frontend
@@ -54,17 +60,13 @@ flutter run -d android --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 cd frontend/mobile
 flutter analyze
 flutter test
-# Testes de integração (requer dispositivo/emulador ou Chrome):
-flutter test integration_test/app_test.dart
 ```
 
-## Gerar APK Android (Produção)
+## 3. Gerar APK Android (Produção)
 
-> **Importante:** Nunca uses `localhost` no APK de produção. Define sempre o URL público HTTPS da API via `--dart-define`.
+Nunca utilizes `localhost` no APK de produção — passa sempre um URL HTTPS público:
 
 ```powershell
 cd frontend/mobile
-flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://api.teudominio.com/api/v1
+flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://api.teudominio.com/api
 ```
-
-O ficheiro gerado fica em `frontend/mobile/build/app/outputs/flutter-apk/app-release.apk`.

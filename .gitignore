@@ -144,3 +144,9 @@ yarn-error.log*
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# SQLite local databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/core/utils/currency_formatter.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 import 'package:print_money/shared/widgets/app_card.dart';
 
-/// Top summary card showing total available amount, defined budget, and spent total.
+/// Top summary card showing overall budget limit, real recorded spending,
+/// and remaining balance with an edit action.
 class BudgetSummaryCard extends StatelessWidget {
   const BudgetSummaryCard({
     super.key,
@@ -13,6 +15,7 @@ class BudgetSummaryCard extends StatelessWidget {
     required this.overallRatio,
     required this.currencySymbol,
     required this.showPercentages,
+    required this.onEditGeneralBudget,
   });
 
   final double totalBudget;
@@ -21,16 +24,20 @@ class BudgetSummaryCard extends StatelessWidget {
   final double overallRatio;
   final String currencySymbol;
   final bool showPercentages;
+  final VoidCallback onEditGeneralBudget;
 
   @override
   Widget build(BuildContext context) {
-    final isOverBudget = totalRemaining < 0;
+    final tokens = AppThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context);
+    final hasBudget = totalBudget > 0;
+    final isOverBudget = hasBudget && totalRemaining < 0;
     final statusColor = isOverBudget
         ? AppColors.danger
         : overallRatio >= 0.85
         ? AppColors.warning
         : AppColors.positive;
-    final usedPercent = (overallRatio * 100).round();
+    final usedPercent = hasBudget ? (overallRatio * 100).round() : 0;
 
     return AppCard(
       child: Column(
@@ -41,7 +48,7 @@ class BudgetSummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.positive.withValues(alpha: 0.12),
+                  color: AppColors.positive.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -56,23 +63,29 @@ class BudgetSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isOverBudget
-                          ? 'Acima do orçamento mensal'
-                          : 'Disponível no orçamento',
+                      !hasBudget
+                          ? l10n.generalBudget
+                          : isOverBudget
+                          ? l10n.exceededBy
+                          : l10n.remaining,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: tokens.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      CurrencyFormatter.format(
-                        totalRemaining.abs(),
-                        symbol: currencySymbol,
-                      ),
+                      hasBudget
+                          ? CurrencyFormatter.format(
+                              totalRemaining.abs(),
+                              symbol: currencySymbol,
+                            )
+                          : l10n.noLimitSet,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
-                            color: isOverBudget
+                            color: !hasBudget
+                                ? tokens.textPrimary
+                                : isOverBudget
                                 ? AppColors.danger
                                 : AppColors.positive,
                             fontWeight: FontWeight.w700,
@@ -81,14 +94,19 @@ class BudgetSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showPercentages)
+              IconButton(
+                tooltip: l10n.editGeneralBudget,
+                onPressed: onEditGeneralBudget,
+                icon: Icon(Icons.edit_outlined, color: tokens.accent),
+              ),
+              if (showPercentages && hasBudget)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
+                    color: statusColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -106,9 +124,9 @@ class BudgetSummaryCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
-              value: overallRatio,
+              value: hasBudget ? overallRatio : 0,
               minHeight: 8,
-              backgroundColor: AppColors.background,
+              backgroundColor: tokens.surfaceAlt,
               valueColor: AlwaysStoppedAnimation<Color>(statusColor),
             ),
           ),
@@ -117,7 +135,7 @@ class BudgetSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricTile(
-                  label: 'Orçamento definido',
+                  label: l10n.definedBudget,
                   value: CurrencyFormatter.format(
                     totalBudget,
                     symbol: currencySymbol,
@@ -127,7 +145,7 @@ class BudgetSummaryCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _MetricTile(
-                  label: 'Utilizado (demo)',
+                  label: l10n.totalSpent,
                   value: CurrencyFormatter.format(
                     totalSpent,
                     symbol: currencySymbol,
@@ -156,6 +174,7 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
     return Column(
       crossAxisAlignment: alignEnd
           ? CrossAxisAlignment.end
@@ -164,14 +183,14 @@ class _MetricTile extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
+            color: tokens.textSecondary,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.primary,
+            color: tokens.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
