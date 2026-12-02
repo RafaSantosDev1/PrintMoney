@@ -7,7 +7,7 @@ import 'package:print_money/main.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('App navigates across all bottom navigation sections', (
+  testWidgets('App navigates across Perfil, Orçamento, and Estatísticas', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -19,26 +19,16 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const ValueKey<String>('section_home')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('tab_budget')), findsOneWidget);
 
-    await tester.tap(find.text('Activity'));
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('tab_profile')), findsOneWidget);
+
+    await tester.tap(find.text('Estatísticas'));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey<String>('section_activity')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('Portfolio'));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey<String>('section_portfolio')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey<String>('section_profile')),
+      find.byKey(const ValueKey<String>('tab_statistics')),
       findsOneWidget,
     );
   });

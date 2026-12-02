@@ -3,23 +3,24 @@ import 'package:material_ui/material_ui.dart';
 /// Immutable configuration for a bottom navigation destination.
 class NavSection {
   const NavSection({
+    required this.id,
     required this.label,
     required this.icon,
     required this.selectedIcon,
-    required this.previewColor,
   });
 
+  final String id;
   final String label;
   final IconData icon;
   final IconData selectedIcon;
-  final Color previewColor;
 }
 
-/// Manages the active tab index for the bottom navigation shell.
+/// Manages the active tab index across the 3 main sections:
+/// Perfil (0), Orçamento (1 — default), and Estatísticas (2).
 class NavigationController extends ChangeNotifier {
   NavigationController({
     List<NavSection>? sections,
-    int initialIndex = 0,
+    int initialIndex = 1,
   }) : sections = List.unmodifiable(sections ?? defaultSections),
        _currentIndex = initialIndex {
     if (this.sections.isEmpty) {
@@ -32,28 +33,22 @@ class NavigationController extends ChangeNotifier {
 
   static const List<NavSection> defaultSections = [
     NavSection(
-      label: 'Home',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home,
-      previewColor: Color(0xFFB2DFDB),
-    ),
-    NavSection(
-      label: 'Activity',
-      icon: Icons.swap_horiz_outlined,
-      selectedIcon: Icons.swap_horiz,
-      previewColor: Color(0xFFFFECB3),
-    ),
-    NavSection(
-      label: 'Portfolio',
-      icon: Icons.pie_chart_outline,
-      selectedIcon: Icons.pie_chart,
-      previewColor: Color(0xFFC5CAE9),
-    ),
-    NavSection(
-      label: 'Profile',
+      id: 'profile',
+      label: 'Perfil',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      previewColor: Color(0xFFFFCDD2),
+    ),
+    NavSection(
+      id: 'budget',
+      label: 'Orçamento',
+      icon: Icons.account_balance_wallet_outlined,
+      selectedIcon: Icons.account_balance_wallet,
+    ),
+    NavSection(
+      id: 'statistics',
+      label: 'Estatísticas',
+      icon: Icons.pie_chart_outline,
+      selectedIcon: Icons.pie_chart,
     ),
   ];
 

@@ -4,7 +4,7 @@ import 'package:print_money/core/config/app_config.dart';
 import 'package:print_money/main.dart';
 
 void main() {
-  testWidgets('PrintMoneyApp boots with Bottom Navigation Bar', (
+  testWidgets('PrintMoneyApp boots on Orçamento with 3-tab Bottom Navigation Bar', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -17,14 +17,12 @@ void main() {
     );
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('section_home')), findsOneWidget);
+    expect(find.text('Gestão financeira'), findsOneWidget);
+    expect(find.text('Categorias (10)'), findsOneWidget);
 
-    await tester.tap(find.text('Portfolio'));
+    await tester.tap(find.text('Estatísticas'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey<String>('section_portfolio')),
-      findsOneWidget,
-    );
+    expect(find.text('Em desenvolvimento'), findsOneWidget);
   });
 }

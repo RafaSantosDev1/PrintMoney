@@ -3,26 +3,34 @@ import 'package:print_money/features/navigation/controllers/navigation_controlle
 
 void main() {
   group('NavigationController', () {
-    test('starts at index 0 with 4 default sections', () {
+    test('starts on Orçamento (index 1) with 3 main sections', () {
       final controller = NavigationController();
 
-      expect(controller.currentIndex, 0);
-      expect(controller.sections.length, 4);
-      expect(controller.currentSection.label, 'Home');
+      expect(controller.currentIndex, 1);
+      expect(controller.sections.length, 3);
+      expect(controller.sections.map((s) => s.label).toList(), [
+        'Perfil',
+        'Orçamento',
+        'Estatísticas',
+      ]);
+      expect(controller.currentSection.label, 'Orçamento');
 
       controller.dispose();
     });
 
-    test('updates currentIndex and notifies listeners when selecting a new tab', () {
+    test('updates currentIndex and notifies listeners when switching tabs', () {
       final controller = NavigationController();
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.selectIndex(3);
+      controller.selectIndex(0);
+      expect(controller.currentIndex, 0);
+      expect(controller.currentSection.label, 'Perfil');
 
-      expect(controller.currentIndex, 3);
-      expect(controller.currentSection.label, 'Profile');
-      expect(notifications, 1);
+      controller.selectIndex(2);
+      expect(controller.currentIndex, 2);
+      expect(controller.currentSection.label, 'Estatísticas');
+      expect(notifications, 2);
 
       controller.dispose();
     });
@@ -32,11 +40,11 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.selectIndex(0);
+      controller.selectIndex(1);
       controller.selectIndex(-1);
       controller.selectIndex(99);
 
-      expect(controller.currentIndex, 0);
+      expect(controller.currentIndex, 1);
       expect(notifications, 0);
 
       controller.dispose();
