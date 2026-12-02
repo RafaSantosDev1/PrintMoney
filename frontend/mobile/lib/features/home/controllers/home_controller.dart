@@ -8,8 +8,7 @@ import 'package:print_money/data/repositories/health_repository.dart';
 /// Preserves the initial Flutter counter state while exposing an optional
 /// connectivity check against the REST backend.
 class HomeController extends ChangeNotifier {
-  HomeController({required HealthRepository healthRepository})
-    : _healthRepository = healthRepository;
+  HomeController({required this._healthRepository});
 
   final HealthRepository _healthRepository;
 

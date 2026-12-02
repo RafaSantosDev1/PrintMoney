@@ -13,13 +13,11 @@ typedef TokenProvider = FutureOr<String?> Function();
 /// timeouts, auth headers, and typed HTTP error mapping.
 class ApiClient {
   ApiClient({
-    required AppConfig config,
+    required this._config,
     http.Client? httpClient,
-    TokenProvider? tokenProvider,
-  }) : _config = config,
-       _httpClient = httpClient ?? http.Client(),
-       _ownsClient = httpClient == null,
-       _tokenProvider = tokenProvider;
+    this._tokenProvider,
+  }) : _httpClient = httpClient ?? http.Client(),
+       _ownsClient = httpClient == null;
 
   final AppConfig _config;
   final http.Client _httpClient;
