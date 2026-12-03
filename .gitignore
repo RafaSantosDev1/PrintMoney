@@ -60,6 +60,14 @@ unlinked_spec.ds
 **/android/**/GeneratedPluginRegistrant.java
 **/android/key.properties
 *.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.apk
+*.aab
+*.ipa
+**/google-services.json
+**/GoogleService-Info.plist
 
 # iOS/XCode related
 **/ios/**/*.mode1v3
@@ -141,12 +149,26 @@ yarn-error.log*
 **/.env.*
 !**/.env.example
 
-# OS / Editor
+# OS / Editor / IDE (machine-specific paths and settings)
 .DS_Store
 Thumbs.db
+Desktop.ini
+.idea/
+**/.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+**/.vscode/
+
+# JVM / Tool crash dumps
+hs_err_pid*.log
+replay_pid*.log
 
 # SQLite local databases
 *.db
 *.db-journal
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3

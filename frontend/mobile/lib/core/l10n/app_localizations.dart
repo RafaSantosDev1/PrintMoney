@@ -450,6 +450,64 @@ class AppLocalizations {
   String get futureChartsNote => isPortuguese
       ? 'Estrutura preparada para expansão futura com filtros avançados e gráficos detalhados.'
       : 'Structure prepared for future expansion with advanced filters and detailed charts.';
+
+  // Interactive first-launch cloud tutorial
+  String get tutorialMenuTitle =>
+      isPortuguese ? 'Tutorial da aplicação' : 'App tutorial';
+  String get tutorialMenuSubtitle => isPortuguese
+      ? 'Rever o guia interativo sobre cada secção da app'
+      : 'Replay the interactive guide for each section of the app';
+  String get tutorialSkip => isPortuguese ? 'Saltar' : 'Skip';
+  String get tutorialBack => isPortuguese ? 'Anterior' : 'Back';
+  String get tutorialNext => isPortuguese ? 'Seguinte' : 'Next';
+  String get tutorialFinish => isPortuguese ? 'Começar' : 'Get started';
+  String tutorialStepBadge(int current, int total) => isPortuguese
+      ? 'Passo $current de $total'
+      : 'Step $current of $total';
+
+  String get tutorialWelcomeTitle =>
+      isPortuguese ? 'Bem-vindo ao PrintMoney!' : 'Welcome to PrintMoney!';
+  String get tutorialWelcomeBody => isPortuguese
+      ? 'Este guia rápido mostra-te o que cada parte da aplicação faz para organizares o teu dinheiro com clareza. Podes mudar o idioma (PT/EN) aqui em cima.'
+      : 'This quick tour shows what each part of the app does so you can organize your money clearly. You can switch the language (PT/EN) right above.';
+
+  String get tutorialBudgetSummaryTitle =>
+      isPortuguese ? 'Resumo do orçamento geral' : 'Overall budget summary';
+  String get tutorialBudgetSummaryBody => isPortuguese
+      ? 'Vê num só olhar o orçamento definido, o total já gasto e o valor disponível. Toca no ícone de editar para ajustar o teu limite geral.'
+      : 'See your defined budget, total recorded spending, and remaining balance at a glance. Tap the edit icon to adjust your overall limit.';
+
+  String get tutorialBudgetActionsTitle => isPortuguese
+      ? 'Registar despesas e categorias'
+      : 'Record expenses & categories';
+  String get tutorialBudgetActionsBody => isPortuguese
+      ? 'Toca em "Registar despesa" para anotar cada gasto manualmente, ou em "Nova categoria" para criar categorias personalizadas com os teus limites.'
+      : 'Tap "Add expense" to log each expense manually, or "New category" to create custom categories with your own spending limits.';
+
+  String get tutorialCategoriesTitle =>
+      isPortuguese ? 'Categorias e alertas' : 'Categories & limit alerts';
+  String get tutorialCategoriesBody => isPortuguese
+      ? 'Cada categoria mostra o progresso dos teus gastos. Toca num cartão para editar o limite ou no sino para ativar alertas antes de ultrapassar o valor.'
+      : 'Each category tracks your spending progress. Tap a card to edit its limit or tap the bell icon to toggle alerts before you exceed your limit.';
+
+  String get tutorialStatisticsTitle =>
+      isPortuguese ? 'Estatísticas reais' : 'Real statistics';
+  String get tutorialStatisticsBody => isPortuguese
+      ? 'Aqui acompanhas o resumo financeiro, a distribuição por categoria, a comparação entre orçamento e gastos reais e a evolução ao longo dos meses.'
+      : 'Here you can track your financial summary, category breakdown, budget vs. actual spending comparison, and monthly evolution.';
+
+  String get tutorialProfileTitle => isPortuguese
+      ? 'Perfil, grupo e opções'
+      : 'Profile, household & options';
+  String get tutorialProfileBody => isPortuguese
+      ? 'Edita o teu perfil, gere as pessoas do agregado familiar e acede a Opções (idioma, tema claro/escuro, moeda e notificações), Privacidade e FAQ.'
+      : 'Edit your profile, manage household members, and access Options (language, light/dark theme, currency, and notifications), Privacy, and FAQ.';
+
+  String get tutorialNavigationTitle =>
+      isPortuguese ? 'Barra de navegação' : 'Navigation bar';
+  String get tutorialNavigationBody => isPortuguese
+      ? 'Alterna a qualquer momento entre Perfil, Orçamento e Estatísticas aqui em baixo. Podes voltar a ver este tutorial sempre que quiseres em Perfil.'
+      : 'Switch anytime between Profile, Budget, and Statistics down here. You can replay this tutorial whenever you like from the Profile tab.';
 }
 
 class _AppLocalizationsDelegate

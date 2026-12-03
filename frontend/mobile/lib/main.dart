@@ -9,6 +9,7 @@ import 'package:print_money/features/navigation/controllers/navigation_controlle
 import 'package:print_money/features/navigation/screens/navigation_shell_screen.dart';
 import 'package:print_money/features/profile/controllers/profile_controller.dart';
 import 'package:print_money/features/statistics/controllers/statistics_controller.dart';
+import 'package:print_money/features/tutorial/controllers/tutorial_controller.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 
 void main() {
@@ -26,7 +27,9 @@ class PrintMoneyApp extends StatefulWidget {
     this.budgetController,
     this.profileController,
     this.statisticsController,
+    this.tutorialController,
     this.autoLoadFromBackend = true,
+    this.showTutorialOnFirstLaunch,
   });
 
   final AppConfig? config;
@@ -35,7 +38,9 @@ class PrintMoneyApp extends StatefulWidget {
   final BudgetController? budgetController;
   final ProfileController? profileController;
   final StatisticsController? statisticsController;
+  final TutorialController? tutorialController;
   final bool autoLoadFromBackend;
+  final bool? showTutorialOnFirstLaunch;
 
   @override
   State<PrintMoneyApp> createState() => _PrintMoneyAppState();
@@ -50,11 +55,13 @@ class _PrintMoneyAppState extends State<PrintMoneyApp> {
   late final BudgetController _budgetController;
   late final ProfileController _profileController;
   late final StatisticsController _statisticsController;
+  late final TutorialController _tutorialController;
 
   late final bool _ownsNavigationController;
   late final bool _ownsBudgetController;
   late final bool _ownsProfileController;
   late final bool _ownsStatisticsController;
+  late final bool _ownsTutorialController;
 
   @override
   void initState() {
@@ -106,8 +113,22 @@ class _PrintMoneyAppState extends State<PrintMoneyApp> {
       _ownsStatisticsController = true;
     }
 
+    if (widget.tutorialController != null) {
+      _tutorialController = widget.tutorialController!;
+      _ownsTutorialController = false;
+    } else {
+      _tutorialController = TutorialController();
+      _ownsTutorialController = true;
+    }
+
     if (widget.autoLoadFromBackend) {
       _bootstrapData();
+    }
+
+    final shouldAutoTutorial =
+        widget.showTutorialOnFirstLaunch ?? widget.autoLoadFromBackend;
+    if (shouldAutoTutorial) {
+      _tutorialController.initializeAndShowIfFirstLaunch();
     }
   }
 
@@ -132,6 +153,9 @@ class _PrintMoneyAppState extends State<PrintMoneyApp> {
     }
     if (_ownsStatisticsController) {
       _statisticsController.dispose();
+    }
+    if (_ownsTutorialController) {
+      _tutorialController.dispose();
     }
     _ownedApiClient?.dispose();
     super.dispose();
@@ -163,6 +187,7 @@ class _PrintMoneyAppState extends State<PrintMoneyApp> {
             budgetController: _budgetController,
             profileController: _profileController,
             statisticsController: _statisticsController,
+            tutorialController: _tutorialController,
           ),
         );
       },

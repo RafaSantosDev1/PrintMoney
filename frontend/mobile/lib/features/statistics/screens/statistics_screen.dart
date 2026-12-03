@@ -23,11 +23,13 @@ class StatisticsScreen extends StatelessWidget {
     required this.statisticsController,
     required this.budgetController,
     required this.profileController,
+    this.summaryTutorialKey,
   });
 
   final StatisticsController statisticsController;
   final BudgetController budgetController;
   final ProfileController profileController;
+  final Key? summaryTutorialKey;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +169,7 @@ class StatisticsScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 18),
                     _FinancialSummaryCard(
+                      key: summaryTutorialKey,
                       summary: summary,
                       currencySymbol: currency,
                     ),
@@ -309,6 +312,7 @@ class StatisticsScreen extends StatelessWidget {
 
 class _FinancialSummaryCard extends StatelessWidget {
   const _FinancialSummaryCard({
+    super.key,
     required this.summary,
     required this.currencySymbol,
   });

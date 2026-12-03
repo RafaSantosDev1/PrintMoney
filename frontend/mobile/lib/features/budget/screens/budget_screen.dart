@@ -23,11 +23,17 @@ class BudgetScreen extends StatelessWidget {
     required this.budgetController,
     required this.profileController,
     this.onBudgetChanged,
+    this.summaryTutorialKey,
+    this.actionsTutorialKey,
+    this.categoriesTutorialKey,
   });
 
   final BudgetController budgetController;
   final ProfileController profileController;
   final VoidCallback? onBudgetChanged;
+  final Key? summaryTutorialKey;
+  final Key? actionsTutorialKey;
+  final Key? categoriesTutorialKey;
 
   void _showFeedback(BuildContext context, bool success, String successMsg) {
     final l10n = AppLocalizations.of(context);
@@ -396,6 +402,7 @@ class BudgetScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 18),
                     BudgetSummaryCard(
+                      key: summaryTutorialKey,
                       totalBudget: budgetController.effectiveTotalBudget,
                       totalSpent: budgetController.totalSpent,
                       totalRemaining: budgetController.totalRemaining,
@@ -417,6 +424,7 @@ class BudgetScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 16),
                     Wrap(
+                      key: actionsTutorialKey,
                       spacing: 10,
                       runSpacing: 10,
                       children: [
@@ -445,6 +453,7 @@ class BudgetScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
                     Row(
+                      key: categoriesTutorialKey,
                       children: [
                         Text(
                           '${l10n.categoriesTitle} (${categories.length})',

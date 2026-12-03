@@ -19,10 +19,14 @@ class ProfileScreen extends StatelessWidget {
     super.key,
     required this.controller,
     this.onDataDeleted,
+    this.overviewTutorialKey,
+    this.onReplayTutorial,
   });
 
   final ProfileController controller;
   final Future<void> Function()? onDataDeleted;
+  final Key? overviewTutorialKey;
+  final VoidCallback? onReplayTutorial;
 
   void _showFeedback(BuildContext context, bool success, String successMsg) {
     final l10n = AppLocalizations.of(context);
@@ -241,6 +245,7 @@ class ProfileScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 18),
                 ProfileHeaderCard(
+                  key: overviewTutorialKey,
                   profile: profile,
                   onEditPressed: () => _openEditProfileSheet(context),
                 ),
@@ -303,6 +308,17 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
+                if (onReplayTutorial != null) ...[
+                  const SizedBox(height: 10),
+                  _ProfileMenuTile(
+                    key: const ValueKey<String>('replay_tutorial_tile'),
+                    icon: Icons.cloud_outlined,
+                    iconColor: AppColors.info,
+                    title: l10n.tutorialMenuTitle,
+                    subtitle: l10n.tutorialMenuSubtitle,
+                    onTap: onReplayTutorial!,
+                  ),
+                ],
               ],
             ),
           ),
@@ -314,6 +330,7 @@ class ProfileScreen extends StatelessWidget {
 
 class _ProfileMenuTile extends StatelessWidget {
   const _ProfileMenuTile({
+    super.key,
     required this.icon,
     required this.iconColor,
     required this.title,
