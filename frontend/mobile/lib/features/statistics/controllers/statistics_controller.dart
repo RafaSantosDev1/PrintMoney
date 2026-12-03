@@ -59,6 +59,136 @@ class StatisticsController extends ChangeNotifier {
     }
   }
 
+  /// Computes an up-to-date [StatisticsSummary] (including savings rate,
+  /// daily average spending, monthly forecast, and top growing category)
+  /// purely from locally available expenses, categories, budget, and income.
+  static StatisticsSummary computeLocalSummary({
+    required List<BudgetCategory> categories,
+    required List<Expense> expenses,
+    required double generalBudgetLimit,
+    required int personsCount,
+    double monthlyIncome = 0,
+    DateTime? now,
+  }) {
+    final referenceNow = now ?? DateTime.now();
+    final targetYear = referenceNow.year;
+    final targetMonth = referenceNow.month;
+    final currentMonthKey =
+        '${targetYear.toString().padLeft(4, '0')}-'
+        '${targetMonth.toString().padLeft(2, '0')}';
+
+    final prevYear = targetMonth == 1 ? targetYear - 1 : targetYear;
+    final prevMonth = targetMonth == 1 ? 12 : targetMonth - 1;
+    final previousMonthKey =
+        '${prevYear.toString().padLeft(4, '0')}-'
+        '${prevMonth.toString().padLeft(2, '0')}';
+
+    final daysInMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+    final daysElapsed = referenceNow.day.clamp(1, daysInMonth);
+
+    final totalExpenses = _roundMoney(
+      expenses.fold<double>(0, (sum, item) => sum + item.amount),
+    );
+    final allocated = _roundMoney(
+      categories.fold<double>(0, (sum, item) => sum + item.budgetLimit),
+    );
+    final effectiveBudget = generalBudgetLimit > 0
+        ? _roundMoney(generalBudgetLimit)
+        : allocated;
+    final remaining = _roundMoney(effectiveBudget - totalExpenses);
+    final usagePercent = effectiveBudget > 0
+        ? ((totalExpenses / effectiveBudget) * 100).round()
+        : 0;
+
+    var currentMonthExpenses = 0.0;
+    final currentSpentByCategory = <String, double>{};
+    final previousSpentByCategory = <String, double>{};
+
+    for (final exp in expenses) {
+      if (exp.date.year == targetYear && exp.date.month == targetMonth) {
+        currentMonthExpenses += exp.amount;
+        currentSpentByCategory[exp.categoryId] =
+            (currentSpentByCategory[exp.categoryId] ?? 0) + exp.amount;
+      } else if (exp.date.year == prevYear && exp.date.month == prevMonth) {
+        previousSpentByCategory[exp.categoryId] =
+            (previousSpentByCategory[exp.categoryId] ?? 0) + exp.amount;
+      }
+    }
+    currentMonthExpenses = _roundMoney(currentMonthExpenses);
+
+    final normalizedIncome = _roundMoney(monthlyIncome > 0 ? monthlyIncome : 0);
+    final usesIncomeBase = normalizedIncome > 0;
+    final savingsBase = usesIncomeBase ? normalizedIncome : effectiveBudget;
+    final savedAmount = savingsBase > 0
+        ? _roundMoney(savingsBase - currentMonthExpenses)
+        : 0.0;
+    final savingsRatePercent = savingsBase > 0
+        ? _roundOneDecimal((savedAmount / savingsBase) * 100)
+        : null;
+
+    final dailyAverage = daysElapsed > 0
+        ? _roundMoney(currentMonthExpenses / daysElapsed)
+        : 0.0;
+    final monthlyForecast = _roundMoney(dailyAverage * daysInMonth);
+
+    TopGrowingCategoryStat? topGrowing;
+    for (final cat in categories) {
+      final curr = _roundMoney(currentSpentByCategory[cat.id] ?? 0);
+      final prev = _roundMoney(previousSpentByCategory[cat.id] ?? 0);
+      final growthAmount = _roundMoney(curr - prev);
+      if (growthAmount <= 0) {
+        continue;
+      }
+      if (topGrowing == null ||
+          growthAmount > topGrowing.growthAmount ||
+          (growthAmount == topGrowing.growthAmount &&
+              curr > topGrowing.currentMonthSpent)) {
+        topGrowing = TopGrowingCategoryStat(
+          categoryId: cat.id,
+          slug: cat.slug,
+          name: cat.name,
+          iconKey: cat.iconKey,
+          colorHex: cat.colorHex,
+          currentMonthSpent: curr,
+          previousMonthSpent: prev,
+          growthAmount: growthAmount,
+          growthPercent: prev > 0 ? ((growthAmount / prev) * 100).round() : null,
+          currentMonth: currentMonthKey,
+          previousMonth: previousMonthKey,
+        );
+      }
+    }
+
+    return StatisticsSummary(
+      totalExpenses: totalExpenses,
+      expenseCount: expenses.length,
+      generalBudgetLimit: _roundMoney(generalBudgetLimit),
+      allocatedCategoryBudgets: allocated,
+      effectiveBudgetLimit: effectiveBudget,
+      remainingBudget: remaining,
+      usagePercent: usagePercent,
+      personsCount: personsCount,
+      categoriesCount: categories.length,
+      monthlyIncome: normalizedIncome,
+      currentMonth: currentMonthKey,
+      previousMonth: previousMonthKey,
+      currentMonthExpenses: currentMonthExpenses,
+      daysElapsed: daysElapsed,
+      daysInMonth: daysInMonth,
+      savingsBaseAmount: savingsBase,
+      usesIncomeBase: usesIncomeBase,
+      savedAmount: savedAmount,
+      savingsRatePercent: savingsRatePercent,
+      dailyAverageSpending: dailyAverage,
+      monthlyForecast: monthlyForecast,
+      topGrowingCategory: topGrowing,
+    );
+  }
+
+  static double _roundMoney(double value) => (value * 100).round() / 100;
+
+  static double _roundOneDecimal(double value) => (value * 10).round() / 10;
+
   /// Computes equivalent statistics locally from real recorded expenses
   /// (used when no backend repository is attached, e.g. offline/tests).
   void syncFromLocal({
@@ -66,34 +196,19 @@ class StatisticsController extends ChangeNotifier {
     required List<Expense> expenses,
     required double generalBudgetLimit,
     required int personsCount,
+    double monthlyIncome = 0,
+    DateTime? now,
   }) {
-    final totalExpenses = expenses.fold<double>(
-      0,
-      (sum, item) => sum + item.amount,
-    );
-    final allocated = categories.fold<double>(
-      0,
-      (sum, item) => sum + item.budgetLimit,
-    );
-    final effectiveBudget = generalBudgetLimit > 0
-        ? generalBudgetLimit
-        : allocated;
-    final remaining = effectiveBudget - totalExpenses;
-    final usagePercent = effectiveBudget > 0
-        ? ((totalExpenses / effectiveBudget) * 100).round()
-        : 0;
-
-    _summary = StatisticsSummary(
-      totalExpenses: totalExpenses,
-      expenseCount: expenses.length,
+    _summary = computeLocalSummary(
+      categories: categories,
+      expenses: expenses,
       generalBudgetLimit: generalBudgetLimit,
-      allocatedCategoryBudgets: allocated,
-      effectiveBudgetLimit: effectiveBudget,
-      remainingBudget: remaining,
-      usagePercent: usagePercent,
       personsCount: personsCount,
-      categoriesCount: categories.length,
+      monthlyIncome: monthlyIncome,
+      now: now,
     );
+
+    final totalExpenses = _summary.totalExpenses;
 
     final spentByCategory = <String, double>{};
     final countByCategory = <String, int>{};

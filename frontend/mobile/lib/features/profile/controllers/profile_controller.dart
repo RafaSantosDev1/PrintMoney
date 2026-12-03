@@ -98,6 +98,7 @@ class ProfileController extends ChangeNotifier {
     required String name,
     required String subtitle,
     required int monthlyReferenceDay,
+    double? monthlyIncome,
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
@@ -105,6 +106,9 @@ class ProfileController extends ChangeNotifier {
     }
     final clampedDay = monthlyReferenceDay.clamp(1, 28);
     final resolvedSubtitle = subtitle.trim();
+    final resolvedIncome = monthlyIncome != null
+        ? (monthlyIncome < 0 ? 0.0 : monthlyIncome)
+        : _profile.monthlyIncome;
 
     final repo = _repository;
     if (repo == null) {
@@ -114,6 +118,7 @@ class ProfileController extends ChangeNotifier {
             ? _profile.subtitle
             : resolvedSubtitle,
         monthlyReferenceDay: clampedDay,
+        monthlyIncome: resolvedIncome,
       );
       notifyListeners();
       return true;
@@ -128,6 +133,7 @@ class ProfileController extends ChangeNotifier {
         name: trimmedName,
         subtitle: resolvedSubtitle,
         monthlyReferenceDay: clampedDay,
+        monthlyIncome: resolvedIncome,
       );
       return true;
     } on ApiException catch (error) {
@@ -140,6 +146,15 @@ class ProfileController extends ChangeNotifier {
       _isSaving = false;
       notifyListeners();
     }
+  }
+
+  Future<bool> updateMonthlyIncome(double monthlyIncome) {
+    return updateProfileInfo(
+      name: _profile.name,
+      subtitle: _profile.subtitle,
+      monthlyReferenceDay: _profile.monthlyReferenceDay,
+      monthlyIncome: monthlyIncome < 0 ? 0 : monthlyIncome,
+    );
   }
 
   Future<bool> addHouseholdMember({

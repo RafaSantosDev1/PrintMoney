@@ -447,9 +447,73 @@ class AppLocalizations {
   String get noStatsDataYet => isPortuguese
       ? 'Regista despesas na secção Orçamento para visualizar gráficos e distribuições reais.'
       : 'Record expenses in the Budget tab to see real charts and breakdowns.';
-  String get futureChartsNote => isPortuguese
-      ? 'Estrutura preparada para expansão futura com filtros avançados e gráficos detalhados.'
-      : 'Structure prepared for future expansion with advanced filters and detailed charts.';
+
+  // Advanced monthly statistics insights
+  String get monthlyInsightsTitle =>
+      isPortuguese ? 'Indicadores do mês' : 'Monthly insights';
+  String get monthlyIncomeLabel =>
+      isPortuguese ? 'Rendimento mensal' : 'Monthly income';
+  String get editMonthlyIncomeTitle =>
+      isPortuguese ? 'Definir rendimento mensal' : 'Set monthly income';
+  String get editMonthlyIncomeHint => isPortuguese
+      ? 'Usado para calcular a tua taxa de poupança mensal.'
+      : 'Used to calculate your monthly savings rate.';
+  String get savingsRateTitle =>
+      isPortuguese ? 'Taxa de poupança' : 'Savings rate';
+  String get savingsRateHintUnconfigured => isPortuguese
+      ? 'Define o teu rendimento mensal ou orçamento para calcular.'
+      : 'Set your monthly income or budget to calculate.';
+  String savingsRateIncomeDetail(String savedFormatted, bool isPositive) =>
+      isPortuguese
+      ? (isPositive
+            ? 'Poupança estimada de $savedFormatted do rendimento'
+            : 'Acima do rendimento em $savedFormatted')
+      : (isPositive
+            ? 'Estimated savings of $savedFormatted of income'
+            : 'Over income by $savedFormatted');
+  String savingsRateBudgetFallbackDetail(
+    String savedFormatted,
+    bool isPositive,
+  ) => isPortuguese
+      ? (isPositive
+            ? '$savedFormatted do orçamento · Toca para definir rendimento'
+            : 'Acima do orçamento em $savedFormatted · Definir rendimento')
+      : (isPositive
+            ? '$savedFormatted of budget · Tap to set income'
+            : 'Over budget by $savedFormatted · Set income');
+
+  String get dailyAverageTitle =>
+      isPortuguese ? 'Média diária de gastos' : 'Daily spending average';
+  String get perDaySuffix => isPortuguese ? '/ dia' : '/ day';
+  String dailyAverageSubtitle(int daysElapsed, String monthTotalFormatted) =>
+      isPortuguese
+      ? 'Média em $daysElapsed ${daysElapsed == 1 ? 'dia' : 'dias'} ($monthTotalFormatted este mês)'
+      : 'Average across $daysElapsed ${daysElapsed == 1 ? 'day' : 'days'} ($monthTotalFormatted this month)';
+
+  String get monthlyForecastTitle =>
+      isPortuguese ? 'Previsão mensal' : 'Monthly forecast';
+  String monthlyForecastPace(int daysInMonth) => isPortuguese
+      ? 'Estimativa para $daysInMonth dias ao ritmo atual'
+      : 'Estimate for $daysInMonth days at current pace';
+  String monthlyForecastOnTrack(String underFormatted) => isPortuguese
+      ? 'Dentro do limite (margem de $underFormatted)'
+      : 'On track ($underFormatted under limit)';
+  String monthlyForecastOver(String overFormatted) => isPortuguese
+      ? 'Previsto exceder o limite em $overFormatted'
+      : 'Projected to exceed limit by $overFormatted';
+
+  String get topGrowingCategoryTitle => isPortuguese
+      ? 'Categoria com maior crescimento'
+      : 'Fastest-growing category';
+  String get topGrowingCategoryEmpty => isPortuguese
+      ? 'Sem aumento de gastos face ao mês anterior.'
+      : 'No spending increase compared to last month.';
+  String get newThisMonthBadge =>
+      isPortuguese ? 'Novo este mês' : 'New this month';
+  String topGrowingComparison(String currentFormatted, String prevFormatted) =>
+      isPortuguese
+      ? '$currentFormatted este mês vs. $prevFormatted no mês anterior'
+      : '$currentFormatted this month vs. $prevFormatted last month';
 
   // Interactive first-launch cloud tutorial
   String get tutorialMenuTitle =>

@@ -10,6 +10,7 @@ export const updateProfileSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(80),
   subtitle: z.string().trim().max(160).optional().default(''),
   monthlyReferenceDay: z.coerce.number().int().min(1).max(28).default(1),
+  monthlyIncome: z.coerce.number().min(0).max(10_000_000).optional(),
 });
 
 export const createPersonSchema = z.object({

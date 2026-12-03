@@ -5,6 +5,7 @@ export interface UpdateProfileInput {
   name: string;
   subtitle: string;
   monthlyReferenceDay: number;
+  monthlyIncome?: number;
 }
 
 export class ProfileRepository {
@@ -37,6 +38,9 @@ export class ProfileRepository {
           name: input.name,
           subtitle: input.subtitle,
           monthlyReferenceDay: input.monthlyReferenceDay,
+          ...(input.monthlyIncome !== undefined
+            ? { monthlyIncome: Math.round(input.monthlyIncome * 100) / 100 }
+            : {}),
         },
       }),
       this.prisma.person.count({ where: { userId } }),

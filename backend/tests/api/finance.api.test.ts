@@ -203,16 +203,53 @@ describe('Finance REST API (SQLite + Prisma)', () => {
     expect(foodAfter.limitStatus).toBe('approaching');
 
     // 8. Verify statistics endpoints calculate from real expenses
+    // Set monthly income and add a previous-month expense to verify growth, savings rate, daily avg, and forecast
+    await request(app)
+      .put('/api/profile')
+      .set('x-user-id', userId)
+      .send({
+        name: 'Ana Silva',
+        subtitle: 'Orçamento da família',
+        monthlyReferenceDay: 5,
+        monthlyIncome: 2000,
+      });
+
+    await request(app)
+      .post('/api/expenses')
+      .set('x-user-id', userId)
+      .send({
+        description: 'Supermercado mês anterior',
+        amount: 100,
+        categoryId: foodCategory.id,
+        date: '2026-11-15T12:00:00.000Z',
+      });
+
     const summaryRes = await request(app)
-      .get('/api/statistics/summary')
+      .get('/api/statistics/summary?month=2026-12')
       .set('x-user-id', userId);
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.data.totalExpenses).toBe(170);
     expect(summaryRes.body.data.generalBudgetLimit).toBe(1500);
     expect(summaryRes.body.data.remainingBudget).toBe(1330);
+    expect(summaryRes.body.data.monthlyIncome).toBe(2000);
+    expect(summaryRes.body.data.usesIncomeBase).toBe(true);
+    expect(summaryRes.body.data.savedAmount).toBe(1830);
+    expect(summaryRes.body.data.savingsRatePercent).toBe(91.5);
+    expect(summaryRes.body.data.dailyAverageSpending).toBeGreaterThan(0);
+    expect(summaryRes.body.data.monthlyForecast).toBeCloseTo(
+      summaryRes.body.data.dailyAverageSpending * summaryRes.body.data.daysInMonth,
+      1,
+    );
+    expect(summaryRes.body.data.topGrowingCategory).toMatchObject({
+      categoryId: foodCategory.id,
+      currentMonthSpent: 170,
+      previousMonthSpent: 100,
+      growthAmount: 70,
+      growthPercent: 70,
+    });
 
     const catStatsRes = await request(app)
-      .get('/api/statistics/categories')
+      .get('/api/statistics/categories?month=2026-12')
       .set('x-user-id', userId);
     expect(catStatsRes.status).toBe(200);
     const foodStat = catStatsRes.body.data.find(
@@ -226,6 +263,7 @@ describe('Finance REST API (SQLite + Prisma)', () => {
       .set('x-user-id', userId);
     expect(monthlyRes.status).toBe(200);
     expect(monthlyRes.body.data).toEqual([
+      { month: '2026-11', totalExpenses: 100, expenseCount: 1 },
       { month: '2026-12', totalExpenses: 170, expenseCount: 1 },
     ]);
 

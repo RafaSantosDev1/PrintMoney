@@ -55,11 +55,13 @@ class ProfileScreen extends StatelessWidget {
           required name,
           required subtitle,
           required monthlyReferenceDay,
+          monthlyIncome,
         }) async {
           final ok = await controller.updateProfileInfo(
             name: name,
             subtitle: subtitle,
             monthlyReferenceDay: monthlyReferenceDay,
+            monthlyIncome: monthlyIncome,
           );
           if (context.mounted) {
             _showFeedback(context, ok, l10n.savedSuccessfully);

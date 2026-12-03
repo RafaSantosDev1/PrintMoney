@@ -170,6 +170,7 @@ class UserProfile {
     required this.name,
     required this.subtitle,
     required this.monthlyReferenceDay,
+    this.monthlyIncome = 0,
     required this.members,
     required this.preferences,
   });
@@ -186,6 +187,7 @@ class UserProfile {
           'Organização pessoal e familiar',
       monthlyReferenceDay:
           (profileJson['monthlyReferenceDay'] as num?)?.round() ?? 1,
+      monthlyIncome: (profileJson['monthlyIncome'] as num?)?.toDouble() ?? 0,
       members: members,
       preferences: preferences,
     );
@@ -194,6 +196,7 @@ class UserProfile {
   final String name;
   final String subtitle;
   final int monthlyReferenceDay;
+  final double monthlyIncome;
   final List<HouseholdMember> members;
   final AppPreferences preferences;
 
@@ -203,6 +206,7 @@ class UserProfile {
     String? name,
     String? subtitle,
     int? monthlyReferenceDay,
+    double? monthlyIncome,
     List<HouseholdMember>? members,
     AppPreferences? preferences,
   }) {
@@ -210,6 +214,7 @@ class UserProfile {
       name: name ?? this.name,
       subtitle: subtitle ?? this.subtitle,
       monthlyReferenceDay: monthlyReferenceDay ?? this.monthlyReferenceDay,
+      monthlyIncome: monthlyIncome ?? this.monthlyIncome,
       members: members ?? this.members,
       preferences: preferences ?? this.preferences,
     );

@@ -9,6 +9,7 @@ import 'package:print_money/data/models/statistics_models.dart';
 import 'package:print_money/features/budget/controllers/budget_controller.dart';
 import 'package:print_money/features/profile/controllers/profile_controller.dart';
 import 'package:print_money/features/statistics/controllers/statistics_controller.dart';
+import 'package:print_money/features/statistics/widgets/monthly_insights_section.dart';
 import 'package:print_money/shared/themes/app_theme.dart';
 import 'package:print_money/shared/widgets/app_card.dart';
 import 'package:print_money/shared/widgets/section_header.dart';
@@ -30,6 +31,100 @@ class StatisticsScreen extends StatelessWidget {
   final BudgetController budgetController;
   final ProfileController profileController;
   final Key? summaryTutorialKey;
+
+  Future<void> _openMonthlyIncomeDialog(
+    BuildContext context,
+    String currencySymbol,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final formKey = GlobalKey<FormState>();
+    final currentIncome = profileController.profile.monthlyIncome;
+    final incomeController = TextEditingController(
+      text: currentIncome > 0 ? currentIncome.toStringAsFixed(2) : '',
+    );
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.editMonthlyIncomeTitle),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.editMonthlyIncomeHint,
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: incomeController,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '${l10n.monthlyIncomeLabel} ($currencySymbol)',
+                  hintText: '0.00',
+                ),
+                validator: (value) {
+                  final raw = (value ?? '').trim();
+                  if (raw.isEmpty) {
+                    return null;
+                  }
+                  final parsed = double.tryParse(raw.replaceAll(',', '.'));
+                  if (parsed == null || parsed < 0) {
+                    return l10n.invalidAmount;
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+
+    if (submitted == true && context.mounted) {
+      final raw = incomeController.text.trim();
+      final parsed = raw.isEmpty
+          ? 0.0
+          : (double.tryParse(raw.replaceAll(',', '.')) ?? 0.0);
+      final ok = await profileController.updateMonthlyIncome(parsed);
+      if (ok && statisticsController.hasBackend) {
+        await statisticsController.refresh();
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ok
+                  ? l10n.savedSuccessfully
+                  : (profileController.errorMessage ??
+                        l10n.backendOfflineBanner),
+            ),
+          ),
+        );
+      }
+    }
+
+    incomeController.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +149,12 @@ class StatisticsScreen extends StatelessWidget {
             statisticsController.errorMessage != null;
 
         final summary = useLocal
-            ? _buildLocalSummary(
-                budgetController: budgetController,
+            ? StatisticsController.computeLocalSummary(
+                categories: budgetController.categories,
+                expenses: expenses,
+                generalBudgetLimit: budgetController.generalBudget.totalLimit,
                 personsCount: profile.householdCount,
+                monthlyIncome: profile.monthlyIncome,
               )
             : statisticsController.summary;
 
@@ -74,8 +172,6 @@ class StatisticsScreen extends StatelessWidget {
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final useTwoColumns = constraints.maxWidth >= 720;
-
             final distributionCard = _CategoryDistributionCard(
               items: categoryStats,
               slugByCategoryId: slugByCategoryId,
@@ -174,46 +270,19 @@ class StatisticsScreen extends StatelessWidget {
                       currencySymbol: currency,
                     ),
                     const SizedBox(height: 16),
-                    if (useTwoColumns) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: distributionCard),
-                          const SizedBox(width: 14),
-                          Expanded(child: monthlyCard),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      comparisonCard,
-                    ] else ...[
-                      distributionCard,
-                      const SizedBox(height: 14),
-                      comparisonCard,
-                      const SizedBox(height: 14),
-                      monthlyCard,
-                    ],
+                    distributionCard,
+                    const SizedBox(height: 14),
+                    comparisonCard,
+                    const SizedBox(height: 14),
+                    monthlyCard,
                     const SizedBox(height: 14),
                     historyCard,
                     const SizedBox(height: 14),
-                    AppCard(
-                      backgroundColor: tokens.surfaceAlt,
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.auto_graph_outlined,
-                            color: AppColors.statisticsAccent,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              l10n.futureChartsNote,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: tokens.textSecondary),
-                            ),
-                          ),
-                        ],
-                      ),
+                    MonthlyInsightsSection(
+                      summary: summary,
+                      currencySymbol: currency,
+                      onEditMonthlyIncome: () =>
+                          _openMonthlyIncomeDialog(context, currency),
                     ),
                   ],
                 ),
@@ -222,31 +291,6 @@ class StatisticsScreen extends StatelessWidget {
           },
         );
       },
-    );
-  }
-
-  StatisticsSummary _buildLocalSummary({
-    required BudgetController budgetController,
-    required int personsCount,
-  }) {
-    final totalExpenses = budgetController.expenses.fold<double>(
-      0,
-      (sum, e) => sum + e.amount,
-    );
-    final effectiveBudget = budgetController.effectiveTotalBudget;
-    final usage = effectiveBudget > 0
-        ? ((totalExpenses / effectiveBudget) * 100).round()
-        : 0;
-    return StatisticsSummary(
-      totalExpenses: totalExpenses,
-      expenseCount: budgetController.expenses.length,
-      generalBudgetLimit: budgetController.generalBudget.totalLimit,
-      allocatedCategoryBudgets: budgetController.allocatedCategoryBudgets,
-      effectiveBudgetLimit: effectiveBudget,
-      remainingBudget: effectiveBudget - totalExpenses,
-      usagePercent: usage,
-      personsCount: personsCount,
-      categoriesCount: budgetController.categories.length,
     );
   }
 

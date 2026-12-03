@@ -22,6 +22,7 @@ class FinanceApiService {
     required String name,
     required String subtitle,
     required int monthlyReferenceDay,
+    double? monthlyIncome,
   }) async {
     final res = await _apiClient.put(
       ApiConstants.profileEndpoint,
@@ -29,6 +30,7 @@ class FinanceApiService {
         'name': name,
         'subtitle': subtitle,
         'monthlyReferenceDay': monthlyReferenceDay,
+        'monthlyIncome': ?monthlyIncome,
       },
     );
     return (res['data'] as Map<String, dynamic>?) ?? const <String, dynamic>{};

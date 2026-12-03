@@ -12,6 +12,7 @@ abstract interface class FinanceRepository {
     required String name,
     required String subtitle,
     required int monthlyReferenceDay,
+    double? monthlyIncome,
   });
   Future<void> deleteAllUserData();
 
@@ -119,11 +120,13 @@ class RemoteFinanceRepository implements FinanceRepository {
     required String name,
     required String subtitle,
     required int monthlyReferenceDay,
+    double? monthlyIncome,
   }) async {
     final updated = await _api.updateProfile(
       name: name,
       subtitle: subtitle,
       monthlyReferenceDay: monthlyReferenceDay,
+      monthlyIncome: monthlyIncome,
     );
     final results = await Future.wait<Object>([
       _api.fetchPersons(),
