@@ -3,6 +3,7 @@ import 'package:print_money/core/config/app_config.dart';
 import 'package:print_money/core/l10n/app_localizations.dart';
 import 'package:print_money/core/network/api_client.dart';
 import 'package:print_money/data/repositories/finance_repository.dart';
+import 'package:print_money/data/repositories/local_finance_repository.dart';
 import 'package:print_money/data/services/finance_api_service.dart';
 import 'package:print_money/features/budget/controllers/budget_controller.dart';
 import 'package:print_money/features/navigation/controllers/navigation_controller.dart';
@@ -70,6 +71,8 @@ class _PrintMoneyAppState extends State<PrintMoneyApp> {
 
     if (widget.financeRepository != null) {
       _financeRepository = widget.financeRepository;
+    } else if (_config.offlineMode) {
+      _financeRepository = LocalFinanceRepository();
     } else if (widget.autoLoadFromBackend) {
       _ownedApiClient = ApiClient(config: _config);
       _financeRepository = RemoteFinanceRepository(

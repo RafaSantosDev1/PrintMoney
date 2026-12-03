@@ -12,6 +12,7 @@ class AppConfig {
     required this.apiBaseUrl,
     required this.environment,
     this.requestTimeout = const Duration(seconds: 15),
+    this.offlineMode = false,
   }) {
     _validate();
   }
@@ -29,11 +30,16 @@ class AppConfig {
       'API_TIMEOUT_SECONDS',
       defaultValue: 15,
     );
+    const offlineMode = bool.fromEnvironment(
+      'OFFLINE_MODE',
+      defaultValue: false,
+    );
 
     return AppConfig(
       apiBaseUrl: rawBaseUrl,
       environment: rawEnv,
       requestTimeout: Duration(seconds: timeoutSeconds),
+      offlineMode: offlineMode,
     );
   }
 
@@ -43,10 +49,15 @@ class AppConfig {
   final String apiBaseUrl;
   final String environment;
   final Duration requestTimeout;
+  final bool offlineMode;
 
   bool get isProduction => environment.toLowerCase() == 'production';
 
   void _validate() {
+    if (offlineMode) {
+      return;
+    }
+
     final uri = Uri.tryParse(apiBaseUrl);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       throw ArgumentError.value(

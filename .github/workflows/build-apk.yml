@@ -70,23 +70,27 @@ jobs:
         run: |
           RESOLVED_URL="${INPUT_URL:-$REPO_API_URL}"
           if [ -n "$RESOLVED_URL" ]; then
+            OFFLINE_MODE="false"
             if [ "$INPUT_ENV" = "development" ]; then
               RESOLVED_ENV="development"
             else
               RESOLVED_ENV="production"
             fi
           else
-            # Fallback for offline/demo APK testing when no remote HTTPS API is configured yet
-            RESOLVED_URL="http://10.0.2.2:3000/api"
-            RESOLVED_ENV="development"
+            # Standalone on-device storage mode so the APK works fully offline on any phone
+            RESOLVED_URL="http://localhost:3000/api"
+            RESOLVED_ENV="production"
+            OFFLINE_MODE="true"
           fi
           echo "api_base_url=$RESOLVED_URL" >> "$GITHUB_OUTPUT"
           echo "app_env=$RESOLVED_ENV" >> "$GITHUB_OUTPUT"
-          echo "Building APK with APP_ENV=$RESOLVED_ENV and API_BASE_URL=$RESOLVED_URL"
+          echo "offline_mode=$OFFLINE_MODE" >> "$GITHUB_OUTPUT"
+          echo "Building APK with OFFLINE_MODE=$OFFLINE_MODE APP_ENV=$RESOLVED_ENV API_BASE_URL=$RESOLVED_URL"
 
       - name: Build Android Release APK
         run: >
           flutter build apk --release
+          --dart-define=OFFLINE_MODE=${{ steps.config.outputs.offline_mode }}
           --dart-define=APP_ENV=${{ steps.config.outputs.app_env }}
           --dart-define=API_BASE_URL=${{ steps.config.outputs.api_base_url }}
 
